@@ -6,19 +6,66 @@ const ovText = document.getElementById('ovText');
 const ovBtn = document.getElementById('ovBtn');
 const scoreEl = document.getElementById('score');
 const bestEl = document.getElementById('best');
+const levelEl = document.getElementById('level');
 const soundBtn = document.getElementById('sound');
 
 const GRID = 20;
 const SIZE = 480;
 const CELL = SIZE / GRID;
-const BASE_STEP = 140;
 const MIN_STEP = 72;
 const BONUS_EVERY = 5;
 const BONUS_TTL = 8000;
 const STORAGE_KEY = 'snake-best';
 
+const LEVELS = [
+  {
+    target: 500,
+    startScore: 0,
+    stepMs: 140,
+    intro: '',
+    obstacles: [],
+  },
+  {
+    target: 1000,
+    startScore: 500,
+    stepMs: 122,
+    intro: 'Hebat! Kamu mencapai 500 poin. Rintangan mulai muncul, jangan sampai menabrak. Capai 1000 poin untuk ke Level 3.',
+    obstacles: [
+      { x: 4, y: 4, w: 2, h: 2 },
+      { x: 14, y: 4, w: 2, h: 2 },
+      { x: 4, y: 14, w: 2, h: 2 },
+      { x: 14, y: 14, w: 2, h: 2 },
+      { x: 9, y: 8, w: 2, h: 1 },
+      { x: 9, y: 11, w: 2, h: 1 },
+    ],
+  },
+  {
+    target: 1500,
+    startScore: 1000,
+    stepMs: 106,
+    intro: 'Kamu mencapai 1000 poin! Rintangan jauh lebih banyak sekarang. Capai 1500 poin untuk menyelesaikan game.',
+    obstacles: [
+      { x: 2, y: 2, w: 2, h: 2 },
+      { x: 16, y: 2, w: 2, h: 2 },
+      { x: 2, y: 16, w: 2, h: 2 },
+      { x: 16, y: 16, w: 2, h: 2 },
+      { x: 7, y: 2, w: 1, h: 3 },
+      { x: 12, y: 2, w: 1, h: 3 },
+      { x: 7, y: 15, w: 1, h: 3 },
+      { x: 12, y: 15, w: 1, h: 3 },
+      { x: 9, y: 5, w: 2, h: 2 },
+      { x: 9, y: 13, w: 2, h: 2 },
+      { x: 1, y: 8, w: 3, h: 1 },
+      { x: 16, y: 8, w: 3, h: 1 },
+      { x: 1, y: 11, w: 3, h: 1 },
+      { x: 16, y: 11, w: 3, h: 1 },
+    ],
+  },
+];
+
 let dpr = 1;
 let bgGrad = null;
+let obstacleLayer = null;
 
 function setupCanvas() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -54,11 +101,13 @@ const state = {
   queue: [],
   food: null,
   bonus: null,
+  obstacles: new Set(),
+  level: 1,
   score: 0,
   best: loadBest(),
   newBest: false,
   foodCount: 0,
-  stepMs: BASE_STEP,
+  stepMs: LEVELS[0].stepMs,
   acc: 0,
   last: 0,
   time: 0,
@@ -92,6 +141,7 @@ function beep(freq = 660, dur = 0.08, type = 'sine', gain = 0.05) {
 function syncHud() {
   scoreEl.textContent = state.score;
   bestEl.textContent = state.best;
+  levelEl.textContent = `${state.level}/${LEVELS.length}`;
 }
 
 function addScore(points) {
@@ -105,7 +155,8 @@ function addScore(points) {
 }
 
 function occupiedSet(extra) {
-  const set = new Set(state.snake.map((c) => c.y * GRID + c.x));
+  const set = new Set(state.obstacles);
+  for (const c of state.snake) set.add(c.y * GRID + c.x);
   if (extra) set.add(extra.y * GRID + extra.x);
   if (state.bonus) set.add(state.bonus.y * GRID + state.bonus.x);
   return set;
@@ -122,7 +173,69 @@ function pickCell(blocked) {
   return cells[(Math.random() * cells.length) | 0];
 }
 
-function reset() {
+function setObstacles(rects) {
+  const set = new Set();
+  for (const r of rects || []) {
+    for (let y = r.y; y < r.y + r.h; y++) {
+      for (let x = r.x; x < r.x + r.w; x++) {
+        if (x >= 0 && y >= 0 && x < GRID && y < GRID) set.add(y * GRID + x);
+      }
+    }
+  }
+  state.obstacles = set;
+  obstacleLayer = set.size ? buildObstacleLayer(set) : null;
+}
+
+function buildObstacleLayer(set) {
+  const off = document.createElement('canvas');
+  off.width = Math.round(SIZE * dpr);
+  off.height = Math.round(SIZE * dpr);
+  const c = off.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  for (const key of set) {
+    const x = key % GRID;
+    const y = (key / GRID) | 0;
+    const px = x * CELL;
+    const py = y * CELL;
+
+    const grad = c.createLinearGradient(px, py, px + CELL, py + CELL);
+    grad.addColorStop(0, '#3c1626');
+    grad.addColorStop(1, '#1c0a14');
+
+    c.save();
+    c.shadowColor = 'rgba(255, 93, 122, 0.55)';
+    c.shadowBlur = 10;
+    c.fillStyle = grad;
+    traceRound(c, px + 1, py + 1, CELL - 2, CELL - 2, 6);
+    c.fill();
+    c.restore();
+
+    c.save();
+    traceRound(c, px + 1, py + 1, CELL - 2, CELL - 2, 6);
+    c.clip();
+    c.strokeStyle = 'rgba(255, 93, 122, 0.16)';
+    c.lineWidth = 4;
+    c.beginPath();
+    for (let d = -CELL; d < CELL * 2; d += 9) {
+      c.moveTo(px + d, py + CELL);
+      c.lineTo(px + d + CELL, py);
+    }
+    c.stroke();
+    c.restore();
+
+    c.save();
+    c.strokeStyle = 'rgba(255, 93, 122, 0.7)';
+    c.lineWidth = 1.5;
+    traceRound(c, px + 2.2, py + 2.2, CELL - 4.4, CELL - 4.4, 5);
+    c.stroke();
+    c.restore();
+  }
+
+  return off;
+}
+
+function placeSnake() {
   const y = GRID >> 1;
   state.snake = [{ x: 6, y }, { x: 5, y }, { x: 4, y }];
   state.prev = state.snake.map((s) => ({ x: s.x, y: s.y }));
@@ -131,10 +244,16 @@ function reset() {
   state.bonus = null;
   state.food = null;
   state.food = pickCell(occupiedSet());
+}
+
+function reset() {
+  state.level = 1;
+  setObstacles([]);
+  placeSnake();
   state.score = 0;
   state.newBest = false;
   state.foodCount = 0;
-  state.stepMs = BASE_STEP;
+  state.stepMs = LEVELS[0].stepMs;
   state.acc = 0;
   state.particles = [];
   state.shake = 0;
@@ -211,15 +330,91 @@ function resume() {
   overlay.hidden = true;
 }
 
+function advanceLevel() {
+  if (state.level >= LEVELS.length) return win();
+  state.level++;
+  const cfg = LEVELS[state.level - 1];
+  state.mode = 'level';
+  state.acc = 0;
+  state.bonus = null;
+  state.particles = [];
+  state.shake = 0;
+  state.flash = 0;
+  state.foodCount = 0;
+  state.stepMs = cfg.stepMs;
+  setObstacles(cfg.obstacles);
+  placeSnake();
+  syncHud();
+  beep(660, 0.1, 'triangle', 0.05);
+  beep(990, 0.16, 'sine', 0.05);
+  showOverlay(`LEVEL ${state.level}`, cfg.intro, `Mulai Level ${state.level}`, 'cyan');
+}
+
+function beginLevel() {
+  if (state.mode !== 'level') return;
+  state.mode = 'playing';
+  overlay.hidden = true;
+  state.acc = 0;
+  beep(520, 0.08, 'triangle', 0.04);
+}
+
+function win() {
+  state.mode = 'win';
+  state.bonus = null;
+  state.shake = 8;
+  state.flash = 1;
+  const colors = ['#ffd23f', '#5ef2ff', '#39ff88', '#8b5cf6'];
+  for (let i = 0; i < 7; i++) {
+    const cx = (Math.random() * GRID) | 0;
+    const cy = (Math.random() * GRID) | 0;
+    burst(cx, cy, colors[i % colors.length], 22);
+  }
+  const notes = [523, 659, 784, 1047];
+  notes.forEach((f, i) => setTimeout(() => beep(f, 0.18, 'triangle', 0.06), i * 120));
+  showOverlay('KAMU MENANG!', `Selamat! Semua level selesai dengan skor ${state.score}.`, 'Main Lagi', 'gold');
+  syncHud();
+}
+
+function retryLevel() {
+  const cfg = LEVELS[state.level - 1];
+  state.mode = 'level';
+  state.score = cfg.startScore;
+  state.newBest = false;
+  state.foodCount = 0;
+  state.stepMs = cfg.stepMs;
+  state.acc = 0;
+  state.particles = [];
+  state.shake = 0;
+  state.flash = 0;
+  placeSnake();
+  syncHud();
+  showOverlay(
+    'GAME OVER',
+    `Level ${state.level} gagal! Poin kembali ke ${cfg.startScore}. Coba lagi!`,
+    'Coba Lagi',
+    'gold'
+  );
+}
+
 function die() {
-  state.mode = 'over';
   state.shake = 14;
   state.flash = 0;
   const head = state.snake[0];
-  burst(head.x, head.y, '#ff5d7a', 34);
   beep(220, 0.18, 'sawtooth', 0.07);
   beep(110, 0.32, 'sawtooth', 0.07);
-  const message = state.newBest ? `Rekor baru! Skor ${state.score}` : `Skor kamu ${state.score}`;
+
+  if (state.level > 1) {
+    retryLevel();
+    state.shake = 10;
+    burst(head.x, head.y, '#ff5d7a', 34);
+    return;
+  }
+
+  state.mode = 'over';
+  burst(head.x, head.y, '#ff5d7a', 34);
+  const message = state.newBest
+    ? `Rekor baru! Skor ${state.score} di Level ${state.level}`
+    : `Skor kamu ${state.score} di Level ${state.level}`;
   showOverlay('GAME OVER', message, 'Main Lagi', 'gold');
   syncHud();
 }
@@ -239,6 +434,7 @@ function step() {
   const grow = eatsFood || eatsBonus;
 
   if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) return die();
+  if (state.obstacles.has(ny * GRID + nx)) return die();
 
   const limit = grow ? state.snake.length : state.snake.length - 1;
   for (let i = 0; i < limit; i++) {
@@ -251,7 +447,7 @@ function step() {
 
   if (eatsFood) {
     state.foodCount++;
-    state.stepMs = Math.max(MIN_STEP, BASE_STEP - state.foodCount * 3);
+    state.stepMs = Math.max(MIN_STEP, LEVELS[state.level - 1].stepMs - state.foodCount * 3);
     addScore(10);
     burst(nx, ny, '#39ff88');
     state.flash = 1;
@@ -272,17 +468,19 @@ function step() {
     beep(880, 0.1, 'triangle', 0.06);
     beep(1320, 0.14, 'sine', 0.05);
   }
+
+  if (state.score >= LEVELS[state.level - 1].target) return advanceLevel();
 }
 
-function traceRound(x, y, w, h, r) {
+function traceRound(c, x, y, w, h, r) {
   const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
+  c.beginPath();
+  c.moveTo(x + rr, y);
+  c.arcTo(x + w, y, x + w, y + h, rr);
+  c.arcTo(x + w, y + h, x, y + h, rr);
+  c.arcTo(x, y + h, x, y, rr);
+  c.arcTo(x, y, x + w, y, rr);
+  c.closePath();
 }
 
 function drawFood(f, isBonus) {
@@ -324,7 +522,7 @@ function drawFood(f, isBonus) {
     g.addColorStop(0.5, color);
     g.addColorStop(1, '#ff9d2e');
     ctx.fillStyle = g;
-    traceRound(-s, -s, s * 2, s * 2, 3);
+    traceRound(ctx, -s, -s, s * 2, s * 2, 3);
     ctx.fill();
     ctx.restore();
   } else {
@@ -364,7 +562,7 @@ function drawSnake(t) {
     ctx.shadowColor = `hsl(${hue}, 100%, 62%)`;
     ctx.shadowBlur = i === 0 ? 18 : 9;
     ctx.fillStyle = `hsl(${hue}, 100%, ${light}%)`;
-    traceRound(x + inset, y + inset, size, size, i === 0 ? 8 : 6);
+    traceRound(ctx, x + inset, y + inset, size, size, i === 0 ? 8 : 6);
     ctx.fill();
   }
 
@@ -432,6 +630,8 @@ function draw() {
     ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
   }
 
+  if (obstacleLayer) ctx.drawImage(obstacleLayer, 0, 0, SIZE, SIZE);
+
   drawFood(state.food, false);
   drawFood(state.bonus, true);
 
@@ -490,7 +690,7 @@ window.addEventListener('keydown', (e) => {
   const dir = KEY_DIRS[e.code];
   if (dir) {
     e.preventDefault();
-    if (state.mode === 'menu' || state.mode === 'over') start();
+    if (state.mode === 'menu' || state.mode === 'over' || state.mode === 'win') start();
     if (state.mode === 'playing') pushDir(dir);
     return;
   }
@@ -498,7 +698,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (e.repeat) return;
-    if (state.mode === 'menu' || state.mode === 'over') start();
+    if (state.mode === 'menu' || state.mode === 'over' || state.mode === 'win') start();
+    else if (state.mode === 'level') beginLevel();
     else if (state.mode === 'paused') resume();
     else if (state.mode === 'playing' && e.code === 'Space') pause();
     return;
@@ -536,6 +737,7 @@ canvas.addEventListener('pointercancel', () => {
 ovBtn.addEventListener('click', () => {
   ovBtn.blur();
   if (state.mode === 'paused') resume();
+  else if (state.mode === 'level') beginLevel();
   else start();
 });
 
@@ -553,5 +755,10 @@ document.addEventListener('visibilitychange', () => {
 
 reset();
 state.mode = 'menu';
-showOverlay('SNAKE', 'Kumpulkan makanan dan jangan tabrak dinding atau tubuhmu sendiri.', 'Mulai', 'cyan');
+showOverlay(
+  'SNAKE',
+  'Capai 500 poin untuk ke Level 2, 1000 poin ke Level 3, dan 1500 poin untuk menang. Jangan tabrak dinding, rintangan, atau tubuhmu sendiri.',
+  'Mulai',
+  'cyan'
+);
 requestAnimationFrame(frame);

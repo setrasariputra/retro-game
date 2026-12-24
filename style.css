@@ -104,6 +104,28 @@ body {
   color: var(--cyan);
 }
 
+#level {
+  color: var(--gold);
+}
+
+@media (max-width: 400px) {
+  .brand-name {
+    display: none;
+  }
+
+  .stat {
+    padding: 4px 8px;
+  }
+
+  .stat strong {
+    font-size: 15px;
+  }
+
+  .chip {
+    padding: 8px 9px;
+  }
+}
+
 .chip {
   appearance: none;
   border: 1px solid rgba(255, 255, 255, 0.1);
