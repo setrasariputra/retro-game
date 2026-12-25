@@ -4,40 +4,127 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070a13">
-  <title>Snake — Neon Arcade</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23070b15'/><circle cx='16' cy='16' r='7' fill='%2339ff88'/></svg>">
+  <meta name="description" content="Retro Game — kumpulan game arcade modern berbasis HTML5 Canvas.">
+  <title>Retro Game — Pilih Game</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23070b15'/><rect x='6' y='12' width='10' height='8' rx='3' fill='%235ef2ff'/><rect x='18' y='12' width='8' height='8' rx='3' fill='%238b5cf6'/></svg>">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="game">
-    <header class="hud">
-      <div class="brand"><span class="dot"></span><span class="brand-name">SNAKE</span></div>
-      <div class="stats">
-        <div class="stat"><span>Level</span><strong id="level">1/3</strong></div>
-        <div class="stat"><span>Skor</span><strong id="score">0</strong></div>
-        <div class="stat"><span>Terbaik</span><strong id="best">0</strong></div>
-        <button class="chip" id="sound" type="button" aria-pressed="true">Suara: On</button>
-      </div>
+  <main class="menu">
+    <header class="hero">
+      <p class="eyebrow">Arcade Mini</p>
+      <h1>RETRO<span>GAME</span></h1>
+      <p class="subtitle">Pilih game dan langsung bermain di browser. Tanpa instalasi, tanpa dependensi.</p>
     </header>
 
-    <div class="stage">
-      <canvas id="game"></canvas>
-      <div class="overlay" id="overlay" data-accent="cyan">
-        <div class="panel">
-          <h2 id="ovTitle">SNAKE</h2>
-          <p id="ovText">Ular bisa menembus sisi papan. Kumpulkan makanan dan jangan tabrak rintangan atau tubuhmu sendiri.</p>
-          <button class="btn" id="ovBtn" type="button">Mulai</button>
+    <section class="grid" aria-label="Daftar game">
+      <a class="card card--snake" href="games/snake/" data-key="1">
+        <div class="thumb" aria-hidden="true">
+          <svg viewBox="0 0 240 140">
+            <defs>
+              <linearGradient id="sg" gradientUnits="userSpaceOnUse" x1="22" y1="82" x2="176" y2="58">
+                <stop offset="0" stop-color="#8b5cf6"/>
+                <stop offset="0.55" stop-color="#5ef2ff"/>
+                <stop offset="1" stop-color="#7df9ff"/>
+              </linearGradient>
+              <radialGradient id="fg" cx="35%" cy="35%" r="70%">
+                <stop offset="0" stop-color="#ffffff"/>
+                <stop offset="0.4" stop-color="#39ff88"/>
+                <stop offset="1" stop-color="#0b8f4f"/>
+              </radialGradient>
+            </defs>
+            <rect x="198" y="18" width="22" height="22" rx="5" fill="#3c1626" stroke="#ff5d7a" stroke-opacity="0.75" stroke-width="1.5"/>
+            <rect x="198" y="100" width="22" height="22" rx="5" fill="#3c1626" stroke="#ff5d7a" stroke-opacity="0.75" stroke-width="1.5"/>
+            <g fill="url(#sg)">
+              <rect x="22" y="58" width="24" height="24" rx="7" opacity="0.55"/>
+              <rect x="46" y="58" width="24" height="24" rx="7" opacity="0.65"/>
+              <rect x="70" y="58" width="24" height="24" rx="7" opacity="0.78"/>
+              <rect x="94" y="58" width="24" height="24" rx="7" opacity="0.9"/>
+              <rect x="118" y="58" width="24" height="24" rx="7" opacity="0.96"/>
+              <rect x="142" y="58" width="26" height="26" rx="8"/>
+            </g>
+            <circle cx="160" cy="66" r="3.2" fill="#ffffff"/>
+            <circle cx="160" cy="77" r="3.2" fill="#ffffff"/>
+            <circle cx="161.5" cy="66" r="1.6" fill="#06121a"/>
+            <circle cx="161.5" cy="77" r="1.6" fill="#06121a"/>
+            <circle cx="209" cy="70" r="9.5" fill="url(#fg)"/>
+          </svg>
+          <span class="badge badge--play">Bisa dimainkan</span>
         </div>
-      </div>
-    </div>
+        <div class="card-body">
+          <div class="card-head">
+            <h2>Snake</h2>
+            <span class="num">1</span>
+          </div>
+          <p>Ular neon melintas papan tanpa batas. Kumpulkan makanan, hindari rintangan, dan taklukkan tiga level.</p>
+          <ul class="tags">
+            <li>Arcade</li>
+            <li>3 Level</li>
+            <li>Keyboard + Swipe</li>
+          </ul>
+          <span class="cta">Mainkan <span aria-hidden="true">&rarr;</span></span>
+        </div>
+      </a>
 
-    <footer class="hint">
-      <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>WASD</kbd> gerak</span>
-      <span><kbd>Spasi</kbd> jeda</span>
-      <span>Geser layar di ponsel</span>
+      <a class="card card--dash" href="games/geometry-dash/" data-key="2">
+        <div class="thumb" aria-hidden="true">
+          <svg viewBox="0 0 240 140">
+            <defs>
+              <linearGradient id="cubeG" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#fff3b0"/>
+                <stop offset="0.5" stop-color="#ffd23f"/>
+                <stop offset="1" stop-color="#ff9d2e"/>
+              </linearGradient>
+              <linearGradient id="spikeG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#ff8fa3"/>
+                <stop offset="1" stop-color="#ff3d6e"/>
+              </linearGradient>
+              <linearGradient id="groundG" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#5ef2ff"/>
+                <stop offset="1" stop-color="#8b5cf6"/>
+              </linearGradient>
+            </defs>
+            <g fill="#5ef2ff">
+              <rect x="26" y="94" width="19" height="19" rx="5" opacity="0.12"/>
+              <rect x="45" y="94" width="19" height="19" rx="5" opacity="0.22"/>
+            </g>
+            <rect x="64" y="85" width="30" height="30" rx="6" fill="url(#cubeG)" stroke="#06121a" stroke-width="2"/>
+            <rect x="72" y="93" width="5" height="7" rx="1" fill="#06121a"/>
+            <rect x="81" y="93" width="5" height="7" rx="1" fill="#06121a"/>
+            <rect x="73" y="103" width="12" height="3.5" rx="1.5" fill="#06121a"/>
+            <polygon points="118,115 133,88 148,115" fill="url(#spikeG)"/>
+            <polygon points="150,115 165,88 180,115" fill="url(#spikeG)"/>
+            <polygon points="182,115 197,88 212,115" fill="url(#spikeG)"/>
+            <rect x="0" y="115" width="240" height="3" fill="url(#groundG)"/>
+            <g stroke="#ffd23f" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round">
+              <line x1="74" y1="30" x2="82" y2="30"/>
+              <line x1="60" y1="42" x2="70" y2="42"/>
+            </g>
+          </svg>
+          <span class="badge badge--play">Bisa dimainkan</span>
+        </div>
+        <div class="card-body">
+          <div class="card-head">
+            <h2>Geometry Dash</h2>
+            <span class="num">2</span>
+          </div>
+          <p>Lompati spike dan platform sebagai kubus neon di lintasan berkecepatan tinggi. Dua level, progres terbaik tersimpan.</p>
+          <ul class="tags">
+            <li>Runner</li>
+            <li>2 Level</li>
+            <li>Keyboard + Tap</li>
+          </ul>
+          <span class="cta">Mainkan <span aria-hidden="true">&rarr;</span></span>
+        </div>
+      </a>
+    </section>
+
+    <footer class="foot">
+      <span>HTML, CSS, dan JavaScript murni</span>
+      <span>Tekan <kbd>1</kbd> untuk Snake &middot; <kbd>2</kbd> untuk Geometry Dash</span>
     </footer>
   </main>
 
-  <script src="game.js"></script>
+  <script src="menu.js"></script>
 </body>
 </html>
