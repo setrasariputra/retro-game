@@ -426,14 +426,17 @@ function step() {
   }
 
   const head = state.snake[0];
-  const nx = head.x + state.dir.x;
-  const ny = head.y + state.dir.y;
+  let nx = head.x + state.dir.x;
+  let ny = head.y + state.dir.y;
+  if (nx < 0) nx += GRID;
+  else if (nx >= GRID) nx -= GRID;
+  if (ny < 0) ny += GRID;
+  else if (ny >= GRID) ny -= GRID;
 
   const eatsFood = !!state.food && state.food.x === nx && state.food.y === ny;
   const eatsBonus = !!state.bonus && state.bonus.x === nx && state.bonus.y === ny;
   const grow = eatsFood || eatsBonus;
 
-  if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) return die();
   if (state.obstacles.has(ny * GRID + nx)) return die();
 
   const limit = grow ? state.snake.length : state.snake.length - 1;
@@ -543,6 +546,19 @@ function drawFood(f, isBonus) {
   ctx.restore();
 }
 
+function wrappedDelta(to, from) {
+  let d = to - from;
+  if (d > GRID / 2) d -= GRID;
+  else if (d < -GRID / 2) d += GRID;
+  return d;
+}
+
+function wrappedCoords(v) {
+  if (v < 0) return [v, v + GRID];
+  if (v > GRID - 1) return [v, v - GRID];
+  return [v];
+}
+
 function drawSnake(t) {
   const { snake, prev } = state;
   const n = snake.length;
@@ -550,8 +566,8 @@ function drawSnake(t) {
   for (let i = n - 1; i >= 0; i--) {
     const cur = snake[i];
     const from = prev[Math.max(0, i - 1)] || cur;
-    const x = (from.x + (cur.x - from.x) * t) * CELL;
-    const y = (from.y + (cur.y - from.y) * t) * CELL;
+    const wx = from.x + wrappedDelta(cur.x, from.x) * t;
+    const wy = from.y + wrappedDelta(cur.y, from.y) * t;
     const k = n > 1 ? i / (n - 1) : 0;
     const hue = 184 + k * 80;
     const light = 66 - k * 12;
@@ -562,8 +578,13 @@ function drawSnake(t) {
     ctx.shadowColor = `hsl(${hue}, 100%, 62%)`;
     ctx.shadowBlur = i === 0 ? 18 : 9;
     ctx.fillStyle = `hsl(${hue}, 100%, ${light}%)`;
-    traceRound(ctx, x + inset, y + inset, size, size, i === 0 ? 8 : 6);
-    ctx.fill();
+
+    for (const cx of wrappedCoords(wx)) {
+      for (const cy of wrappedCoords(wy)) {
+        traceRound(ctx, cx * CELL + inset, cy * CELL + inset, size, size, i === 0 ? 8 : 6);
+        ctx.fill();
+      }
+    }
   }
 
   ctx.shadowBlur = 0;
@@ -571,23 +592,29 @@ function drawSnake(t) {
 
   const head = snake[0];
   const hf = prev[0] || head;
-  const hx = (hf.x + (head.x - hf.x) * t + 0.5) * CELL;
-  const hy = (hf.y + (head.y - hf.y) * t + 0.5) * CELL;
+  const hx = hf.x + wrappedDelta(head.x, hf.x) * t;
+  const hy = hf.y + wrappedDelta(head.y, hf.y) * t;
   const d = state.dir;
   const px = -d.y;
   const py = d.x;
 
-  for (const side of [-1, 1]) {
-    const ex = hx + d.x * 4.5 + px * 5 * side;
-    const ey = hy + d.y * 4.5 + py * 5 * side;
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(ex, ey, 2.7, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#06121a';
-    ctx.beginPath();
-    ctx.arc(ex + d.x * 1.1, ey + d.y * 1.1, 1.35, 0, Math.PI * 2);
-    ctx.fill();
+  for (const cx of wrappedCoords(hx)) {
+    for (const cy of wrappedCoords(hy)) {
+      const bx = (cx + 0.5) * CELL;
+      const by = (cy + 0.5) * CELL;
+      for (const side of [-1, 1]) {
+        const ex = bx + d.x * 4.5 + px * 5 * side;
+        const ey = by + d.y * 4.5 + py * 5 * side;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#06121a';
+        ctx.beginPath();
+        ctx.arc(ex + d.x * 1.1, ey + d.y * 1.1, 1.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 }
 
@@ -757,7 +784,7 @@ reset();
 state.mode = 'menu';
 showOverlay(
   'SNAKE',
-  'Capai 500 poin untuk ke Level 2, 1000 poin ke Level 3, dan 1500 poin untuk menang. Jangan tabrak dinding, rintangan, atau tubuhmu sendiri.',
+  'Capai 500 poin untuk ke Level 2, 1000 poin ke Level 3, dan 1500 poin untuk menang. Ular bisa menembus sisi papan — jangan tabrak rintangan atau tubuhmu sendiri.',
   'Mulai',
   'cyan'
 );
